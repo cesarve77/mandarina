@@ -323,7 +323,7 @@ export class Schema {
     }
     validateConnection = (roles: string[]) => {
         if (!this.getSchemaPermission(roles, 'read')) {
-            console.log(this.name, this.permissions, roles)
+            console.error(this.name, this.permissions, roles);
             throw new Error(`401.2, You are not allowed to read on ${this.name}`)
         }
     }

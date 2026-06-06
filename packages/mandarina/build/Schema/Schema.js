@@ -80,7 +80,7 @@ var Schema = /** @class */ (function () {
         };
         this.validateConnection = function (roles) {
             if (!_this.getSchemaPermission(roles, 'read')) {
-                console.log(_this.name, _this.permissions, roles);
+                console.error(_this.name, _this.permissions, roles);
                 throw new Error("401.2, You are not allowed to read on ".concat(_this.name));
             }
         };
