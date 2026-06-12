@@ -41,18 +41,20 @@ export const SortableColumn = SortableElement(({columnIndex,  overwrite, column:
                 handleSize={[10, 10]}
                 axis={'x'}
                 onResizeStop={(e: SyntheticEvent, data: ResizeCallbackData) => onResizeStop(field, data.size.width, columnIndex)}>
-                <div className={'mandarina-column-header'}>
-                    {title}
-                    {!noSort && <SortButton onSortChange={onSortChange} field={field} sort={sort}/>}
-                </div>
+                <React.Fragment key="content">
+                    <div className={'mandarina-column-header'}>
+                        {title}
+                        {!noSort && <SortButton onSortChange={onSortChange} field={field} sort={sort}/>}
+                    </div>
 
-                {filter && <ListFilter onFilterChange={onFilterChange}
-                                       field={field}
-                                       overwrite={overwrite}
-                                       filters={filters}
-                                       filter={filters?.[field]}
-                                       schema={schema}/>}
-                {<HideColumn onHide={() => onHideColumn(field, columnIndex)}/>}
+                    {filter && <ListFilter onFilterChange={onFilterChange}
+                                           field={field}
+                                           overwrite={overwrite}
+                                           filters={filters}
+                                           filter={filters?.[field]}
+                                           schema={schema}/>}
+                    {<HideColumn onHide={() => onHideColumn(field, columnIndex)}/>}
+                </React.Fragment>
 
             </ResizableBox>
         );
@@ -69,4 +71,3 @@ export const SortableColumns = SortableContainer(({children,height,empty, tHead,
         {children}
     </div>
 });
-
