@@ -26,7 +26,7 @@ var prisma2Models = {};
 var processed = {};
 var processedSubSchemas = [];
 var genFile = function () {
-    var _a;
+    var _a, _b;
     var config = (0, utils_1.getConfig)();
     (0, utils_1.loadSchemas)(config.dir);
     (0, genFilesUtils_1.createDir)(config.dir.prisma2);
@@ -34,7 +34,7 @@ var genFile = function () {
         var schema = mandarina_1.Schema.getInstance(schemaName);
         getPrisma2Model(schema);
     }
-    var prisma = "generator client {\n  provider = \"prisma-client\"\n  ".concat((_a = config.prisma) === null || _a === void 0 ? void 0 : _a.generatorClient, "\n}\n\n");
+    var prisma = (_b = (_a = config.prisma) === null || _a === void 0 ? void 0 : _a.generatorClient) !== null && _b !== void 0 ? _b : '';
     Object.keys(prisma2Models).forEach(function (modelName) {
         var model = prisma2Models[modelName];
         prisma += "model ".concat(modelName, " {\n ");

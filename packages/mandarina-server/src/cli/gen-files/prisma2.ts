@@ -18,12 +18,9 @@ export const genFile = () => {
         const schema = Schema.getInstance(schemaName)
         getPrisma2Model(schema)
     }
-    let prisma = `generator client {
-  provider = "prisma-client"
-  ${config.prisma?.generatorClient}
-}
+    let prisma = config.prisma?.generatorClient ?? ''
 
-`
+
     Object.keys(prisma2Models).forEach(modelName => {
         const model = prisma2Models[modelName]
         prisma += `model ${modelName} {\n `
