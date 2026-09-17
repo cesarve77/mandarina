@@ -116,6 +116,10 @@ export class Table {
                     fields
                 } = this.insertWhereIntoInfo(info, user, isSingleMutation, action, operationName)
                 if (type === 'mutation') {
+                    //VALIDATE IF USER CAN DELETE ON THIS SCHEMA (deleteX / deleteManyX carry no `data`, so validateMutation cannot check it)
+                    if (action === 'delete' && !this.schema.getSchemaPermission(user && user.roles || [], 'delete')) {
+                        throw new Error(`401.5, You are not allowed to delete on ${this.schema.name}`)
+                    }
                     // if (errors.length > 0) {
                     //     await this.callHook('validationFailed', action, _, args, context, info);
                     // } else {

@@ -222,6 +222,10 @@ var Table = /** @class */ (function () {
                                 isSingleMutation = operationName === this.schema.names.mutation.update || operationName === this.schema.names.mutation.create;
                                 _a = this.insertWhereIntoInfo(info, user, isSingleMutation, action, operationName), queryString = _a.queryString, fields = _a.fields;
                                 if (!(type === 'mutation')) return [3 /*break*/, 8];
+                                //VALIDATE IF USER CAN DELETE ON THIS SCHEMA (deleteX / deleteManyX carry no `data`, so validateMutation cannot check it)
+                                if (action === 'delete' && !this.schema.getSchemaPermission(user && user.roles || [], 'delete')) {
+                                    throw new Error("401.5, You are not allowed to delete on ".concat(this.schema.name));
+                                }
                                 if (!(isSingleMutation && (action === 'update' || action === 'delete'))) return [3 /*break*/, 4];
                                 where = this.options.where && this.options.where(user, action, operationName);
                                 if (!where) return [3 /*break*/, 4];
