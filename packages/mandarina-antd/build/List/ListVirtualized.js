@@ -446,6 +446,9 @@ var ListVirtualized = /** @class */ (function (_super) {
             _this.stopPolling = stopPolling;
             _this.variables = variables;
             var tHeadHeight = _this.tHead.current && _this.tHead.current.offsetHeight || 95;
+            //while loading there is no count yet, so placeholder rows are rendered to show the loadingElement of each cell
+            var placeholderRowCount = _this.data.length || Math.min(_this.firstLoad, Math.ceil(height / (estimatedRowHeight || estimatedRowHeightDefault)));
+            var rowCount = count || (loading && !error ? placeholderRowCount : 0);
             var itemData = createItemData(__spreadArray([], _this.data, true), columns, refetch, query, variables, onClick, onMouseEnter, onMouseLeave);
             var headerNode = null;
             if (typeof header === 'function') {
@@ -474,7 +477,7 @@ var ListVirtualized = /** @class */ (function (_super) {
                     error && react_1.default.createElement(antd_1.Result, { status: "500", subTitle: error.message }),
                     !error && !loading && !count && react_1.default.createElement(empty_1.default, __assign({ style: { margin: '40px' } }, emptyProps)),
                     height !== 0 &&
-                        react_1.default.createElement(react_window_1.VariableSizeGrid, { ref: _this.gridRef, onScroll: _this.onScroll, height: height, rowCount: count || 0, estimatedColumnWidth: _this.estimatedColumnWidth, estimatedRowHeight: estimatedRowHeight, columnCount: columns.length, columnWidth: getColumnWidth, rowHeight: function (index) {
+                        react_1.default.createElement(react_window_1.VariableSizeGrid, { ref: _this.gridRef, onScroll: _this.onScroll, height: height, rowCount: rowCount, estimatedColumnWidth: _this.estimatedColumnWidth, estimatedRowHeight: estimatedRowHeight, columnCount: columns.length, columnWidth: getColumnWidth, rowHeight: function (index) {
                                 if (rowHeight) {
                                     return rowHeight(index, _this.data);
                                 }

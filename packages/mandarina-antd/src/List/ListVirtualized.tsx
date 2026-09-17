@@ -583,6 +583,9 @@ export class ListVirtualized extends React.Component<ListProps, ListState> {
                     this.stopPolling = stopPolling;
                     this.variables = variables;
                     let tHeadHeight = this.tHead.current && this.tHead.current.offsetHeight || 95;
+                    //while loading there is no count yet, so placeholder rows are rendered to show the loadingElement of each cell
+                    const placeholderRowCount = this.data.length || Math.min(this.firstLoad, Math.ceil(height / (estimatedRowHeight || estimatedRowHeightDefault)))
+                    const rowCount = count || (loading && !error ? placeholderRowCount : 0)
                     const itemData = createItemData([...this.data], columns, refetch, query, variables, onClick, onMouseEnter, onMouseLeave);
                     let headerNode: ReactNode = null;
                     if (typeof header === 'function') {
@@ -679,7 +682,7 @@ export class ListVirtualized extends React.Component<ListProps, ListState> {
                                         ref={this.gridRef}
                                         onScroll={this.onScroll}
                                         height={height}
-                                        rowCount={count || 0}
+                                        rowCount={rowCount}
                                         estimatedColumnWidth={this.estimatedColumnWidth}
                                         estimatedRowHeight={estimatedRowHeight}
                                         columnCount={columns.length}
