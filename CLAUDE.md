@@ -1,0 +1,87 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Qué es
+
+Mandarina es un framework CRUD sobre React + Apollo (cliente) y Prisma 1 / `prisma-binding` + graphql-yoga (servidor). A partir de una única definición `Schema` se derivan: el datamodel de Prisma, los resolvers GraphQL con permisos por rol, las queries/mutations del cliente y los formularios/listas de Ant Design.
+
+Monorepo **sin** workspaces ni lerna: cada paquete en `packages/` tiene su propio `node_modules` y `yarn.lock` (yarn 1.22). Los tres paquetes se publican en npm con la misma versión (actualmente 2.7.x) y el `package.json` raíz también la lleva.
+
+- `packages/mandarina` — núcleo isomórfico: `Schema`, validadores, `Auth`, y los componentes de operaciones (`Find`, `FindOne`, `Create`, `Update`, `Delete`).
+- `packages/mandarina-server` — `Table`, `CustomAction`, `Mandarina` (ensambla resolvers) y el CLI `manda-cli`.
+- `packages/mandarina-antd` — UI con antd 3 + uniforms 1.x: `CreateForm`/`UpdateForm`/`DeleteForm`, `ActionForm`, `List`, `ListVirtualized`, campos `uniforms/*`.
+- `docs/` + `website/` — documentación Docusaurus v1 (`yarn start` en la raíz la levanta; `yarn publish-docs` la publica).
+
+## Comandos
+
+Desde la raíz:
+
+```bash
+yarn tsc            # compila los 3 paquetes a packages/*/build (mandarina → server → antd, en ese orden)
+yarn bump-publish   # npm version patch en raíz + 3 paquetes, npm publish, git tag y push --tags
+yarn publish        # publica los 3 paquetes sin subir versión
+yarn yarn           # reinstala dependencias y re-enlaza mandarina con yarn link
+```
+
+Comprobar tipos sin tocar `build/`:
+
+```bash
+npx tsc -p packages/mandarina --noEmit
+npx tsc -p packages/mandarina-server --noEmit
+npx tsc -p packages/mandarina-antd/tsconfig.js.json --noEmit
+```
+
+Tests (jest + ts-jest, se ejecutan dentro de cada paquete):
+
+```bash
+cd packages/mandarina && npx jest --config jest.config.js src/utils.test.ts   # un solo archivo
+cd packages/mandarina && npx jest --config jest.config.js -t "nombre del test"
+cd packages/mandarina-server && npx jest src/Table/Table.test.ts
+```
+
+- En `mandarina` y `mandarina-antd` hay que pasar `--config jest.config.js`: existe a la vez la clave `jest` en `package.json` y jest aborta por "Multiple configurations found".
+- **La suite está mayormente rota**: a día de hoy sólo pasa `packages/mandarina/src/utils.test.ts`. El resto falla por errores de TS en los propios tests (p. ej. `bm` sin definir), suites vacías, o `ts-jest` no instalado en `mandarina-antd`. No asumas que un test en rojo lo has roto tú; la verificación fiable es el type-check de arriba.
+- No hay linter configurado. Los scripts raíz `test-gen-files`, `test-server` y `test-prisma-deploy` apuntan a un directorio `__TEST__/` que no existe en el repo.
+
+## Particularidades del build
+
+- **`packages/*/build/` está versionado en git** y es lo que se publica (`main: build/index.js`). Tras cambiar `src/`, ejecuta `yarn tsc` y haz commit también de `build/`.
+- Los paquetes se importan entre sí por la salida compilada, incluso con rutas profundas: `mandarina/build/Schema/Schema`, `mandarina/build/Operations/Mutate`, etc. `mandarina-server` y `mandarina-antd` resuelven `mandarina` mediante `yarn link` (symlink en su `node_modules`), por lo que **un cambio en `packages/mandarina/src` no es visible para los otros paquetes hasta recompilar `mandarina`**.
+- `mandarina-antd` compila en dos pasadas: `tsconfig.ts.json` (allowJs, sólo los `src/uniforms/*.js`, que son JS escrito a mano y sí están versionados) y `tsconfig.js.json` (el resto en TS con declaraciones). `index.ts` carga los campos uniforms con `require(...)`.
+- Los `.js`, `.jsx` y `.js.map` que aparecen junto a los `.ts/.tsx` en `src/` (sin seguimiento en git) son restos de compilaciones del IDE, no código fuente: no los edites. `delete-js.ts` en la raíz sirve para borrarlos. La excepción son `packages/mandarina-antd/src/uniforms/*.js`.
+- TS 4.9.5, target es5/commonjs, con `noImplicitAny`, `strictNullChecks`, `noUnusedLocals` y `noImplicitReturns`. Las versiones de `apollo-client` 2.6.4, `react-apollo` 2.5.6, `graphql` 14.5.7 y React 16.8 están fijadas vía `resolutions`/peerDependencies; no las subas de paso.
+
+## Arquitectura
+
+### Registros estáticos por nombre
+
+`Schema`, `Table`, `CustomAction` y `ValidatorCreator` se auto-registran en `X.instances[name]` dentro del constructor y lanzan error si el nombre se repite (`UniqueSchemaError`, `UniqueActionError`). Las relaciones entre schemas se expresan como **string** con el nombre del otro schema (`type: 'Post'` o `['Post']`) y se resuelven de forma perezosa con `Schema.getInstance`. Consecuencias: basta con hacer `require` de un archivo para registrarlo y el orden de carga importa poco; también implica que dos schemas (o tablas, o acciones) no pueden compartir nombre dentro del mismo proceso.
+
+### Schema (`packages/mandarina/src/Schema/Schema.ts`)
+
+- `new Schema(shape, {name, permissions, indexes, errorFromServerMapper})`. `applyDefinitionsDefaults` normaliza cada campo (label, validadores, `isTable`, `isArray`, permisos, opciones `table`/`form`/`list`).
+- `schema.names` deriva del nombre todos los identificadores GraphQL al estilo Prisma 1 (`user`, `users`, `usersConnection`, `createUser`, `updateManyUsers`, `UserWhereInput`, …). Cliente y servidor dependen de esta misma convención.
+- Los campos anidados se direccionan con rutas con punto (`author.profile.name`); `getPathDefinition` atraviesa sub-schemas y `Schema.cleanKey` elimina índices de array (`items.0.name` → `items.name`).
+- Permisos: listas de roles por acción (`read|create|update|delete`) a nivel de schema y de campo, con los roles especiales `everybody` y `nobody`. `validateQuery`, `validateMutation` y `validateConnection` son las que aplica el servidor.
+- Validadores: se crean con `ValidatorCreator` y se referencian en el shape por instancia, por nombre o como `{nombre: parámetro}` (`Schema.mapValidators`).
+
+### Servidor (`packages/mandarina-server/src`)
+
+- La app consumidora tiene un `mandarina.json` en su raíz (`getConfig` en `cli/utils.ts`; lee desde `process.cwd()`): `dir.schemas` (obligatorio), `dir.tables`, `dir.actions`, `dir.prisma`, `dir.generated`, más `prisma.{host,port,database,stage}`, `secret` y `options.auth`. `Mandarina.load()` recorre esos directorios y hace `require` de todos los `.js` (es decir, de la salida compilada de la app).
+- `Mandarina.getQuery()` / `getMutation()` combinan `table.getDefaultActions(...)` de todas las `Table` y `action.getActions()` de todas las `CustomAction` en los mapas de resolvers para graphql-yoga. `Mandarina.configure({getUser})` define cómo obtener `{id, roles}` a partir del contexto.
+- `Table.getDefaultActions` genera un resolver por cada nombre de operación. Flujo: `getUser` → hook `beforeValidate` → `insertWhereIntoInfo` → validación de permisos → hook `before{Create|Update|Delete|Query}` → `context.prisma.request(queryString, args)` → hook `after*`. La acción se infiere de los 6 primeros caracteres del nombre de la operación. La query "single" se reescribe a la plural para poder aplicarle el `where` de seguridad.
+- `insertWhereIntoInfo` reescribe el AST de la operación entrante (`graphql/language` `visit`): inyecta el `options.where(user, action, operationName)` de la tabla — y el de las tablas relacionadas en campos array anidados — combinándolo con `AND` con el `where` del cliente, y devuelve la lista de campos pedidos para validarlos. Es el núcleo de la seguridad a nivel de fila; cualquier cambio aquí afecta a todas las apps.
+- Hooks: por tabla (`tableOptions.hooks`) y globales (`Table.setGlobalHooks`, `CustomAction.setGlobalHook`). `callHook` desciende recursivamente por las mutaciones anidadas (`create`/`update`/`connect`… dentro de `args.data`) e invoca los hooks de las tablas hijas.
+- `CustomAction(schema | nombre, {actions})`: mutations a medida con `permission`, `fields` y `result`; el schema (opcional) define el input.
+- CLI `manda-cli` (`cli/index.ts`), siempre ejecutado desde la raíz de la app consumidora: `create` (clona `mandarina-boilerplate`), `gen-files`, `gen-prisma2` (escribe un schema de Prisma 2 en `dir.prisma2`, incluyendo los `indexes` del schema), `deploy` (`prisma deploy` con `secret`) y `watch` (regenera al cambiar schemas/tablas). `gen-files` carga los schemas y escribe en `dir.prisma` los `*.model.graphql` (uno por `Table` y sus sub-schemas), `*.input.graphql` y `*.operation.graphql` por cada `CustomAction`, el `prisma.yml` y, si `options.auth`, la operación `AuthFields`.
+
+### Cliente (`packages/mandarina/src/Operations`, `Auth`)
+
+- `Find`/`FindOne` y `Create`/`Update`/`Delete` reciben `schema` + `fields` (rutas con punto) y construyen el documento GraphQL con `buildQueryFromFields` usando `schema.names`. `Mutate` transforma el modelo plano del formulario en mutaciones anidadas de Prisma (`create`/`update`/`connect`/`deleteMany`, ver `getSubSchemaMutations`) y `refetchQueries` refresca las queries de los schemas afectados.
+- `Auth` y `AuthFind*` filtran `fields` en el cliente: reciben `userRoles` y se quedan con los campos para los que `schema.getFieldPermission(field, action, roles)` es verdadero (para `update` calculan además `readFields`). Es sólo UX; la comprobación real la hace el servidor en `Table`. De ahí salen `AuthCreateForm`, `AuthUpdateForm`, `AuthList` y `AuthListVirtualized` en `mandarina-antd`.
+
+### UI (`packages/mandarina-antd/src`)
+
+- `Bridge.ts` adapta `Schema` a la interfaz bridge de uniforms (props de campo, errores, valores iniciales, validador). `Forms.tsx` envuelve `Create`/`Update`/`Delete` con `AutoForm`; `uniforms/AutoField.js` elige el componente según la definición del campo, y `TableField`/`HiddenTableField`/`ListField`/`NestField` manejan relaciones.
+- `List` (paginada) y `ListVirtualized` (react-window, columnas reordenables por arrastre y redimensionables, ocultar columnas, filtros) usan las opciones `list` de cada campo del schema: `CellComponent`, `filterMethod`, `filterComponent`, etc. Cada filtro se convierte en un `where` de Prisma mediante el `filterMethod` del campo o, por defecto, `getDefaultFilterMethod` de `List/ListFilters.tsx`; `ListVirtualized` los combina todos en la query.
