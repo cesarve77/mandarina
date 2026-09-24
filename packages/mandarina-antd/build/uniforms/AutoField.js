@@ -126,7 +126,7 @@ var CustomAuto = /** @class */ (function (_super) {
         var mergeProps = __assign(__assign({}, props.field.form.props), this.props);
         if (mergeProps.col === false)
             return (0, react_1.createElement)(props.component, mergeProps);
-        var col = typeof mergeProps.col !== 'object' ? { span: mergeProps.col || 24 } : mergeProps.col ? __assign({}, mergeProps.col) : { span: 24 };
+        var col = typeof mergeProps.col !== 'object' ? { xs: 24, sm: 24, md: mergeProps.col || 24 } : mergeProps.col ? __assign({ xs: 24, sm: 24 }, mergeProps.col) : { span: 24 };
         return (react_1.default.createElement(antd_1.Col, __assign({}, col, { "data-id": mergeProps.name }), (0, react_1.createElement)(props.component, mergeProps)));
     };
     CustomAuto.displayName = 'CustomAutoField';

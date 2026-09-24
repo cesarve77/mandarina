@@ -72,7 +72,7 @@ class CustomAuto extends BaseField {
         //props has a field property with values in the schema
         const mergeProps = {...props.field.form.props, ...this.props}
         if (mergeProps.col === false) return createElement(props.component, mergeProps)
-        let col = typeof mergeProps.col !== 'object' ? {span: mergeProps.col || 24} : mergeProps.col ? {...mergeProps.col} : {span: 24}
+        let col = typeof mergeProps.col !== 'object' ? {xs: 24, sm: 24, md: mergeProps.col || 24} : mergeProps.col ? {xs: 24, sm: 24, ...mergeProps.col} : {span: 24}
         return (
             <Col  {...col} data-id={mergeProps.name}>
                 {createElement(props.component, mergeProps)}
