@@ -92,9 +92,12 @@ var CustomAction = /** @class */ (function () {
                             if (permissions.includes('nobody')) {
                                 throw new Error('Action not allowed');
                             }
-                            if (!(permissions.includes('everybody') || permissions.some(function (permission) { return roles.includes(permission); }))) {
-                                console.warn("Action \"".concat(action, "\" not allowed for user ").concat(user && user.id), { roles: roles, permissions: permissions });
-                                throw new Error("401, Action \"".concat(action, "\" not allowed for this user"));
+                            if (permissions.includes('everybody') || permissions.some(function (permission) { return roles.includes(permission); })) {
+                                console.log('***************', "Action \"".concat(action, "\" not allowed for this user"), '***************');
+                                console.warn(user && user.id, action);
+                                console.warn(user && user.roles, permissions);
+                                console.log('*****************************************************************************');
+                                //throw new Error(`Action "${action}" not allowed for this user`)
                             }
                             return [4 /*yield*/, actions[action].action(_, args, context, info)];
                         case 2:
