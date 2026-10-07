@@ -1,6 +1,6 @@
 {
   "name": "mandarina",
-  "version": "2.7.8",
+  "version": "2.7.9",
   "description": "",
   "main": "build/index.js",
   "types": "build/index.d.ts",
