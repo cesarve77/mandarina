@@ -188,6 +188,19 @@ export class ListVirtualized extends React.Component<ListProps, ListState> {
 
     }
 
+    componentDidUpdate(prevProps: ListProps, prevState: ListState) {
+        // rows are cached by index, so they are stale once the sort or the filters change (from the header or from props)
+        if (!isEqual(prevState.sort, this.state.sort) || !isEqual(prevState.filters, this.state.filters)) {
+            this.data = [];
+            // @ts-ignore
+            this.gridRef.current && this.gridRef.current.scrollToItem({
+                rowIndex: 0
+            });
+            // the render that just happened may have filled this.data from the apollo cache before the reset
+            this.forceUpdate()
+        }
+    }
+
     getSnapshotBeforeUpdate(prevProps: ListProps, prevState: ListState) {
         if (this.props.onFieldsChange && (this.props.onOverwriteChange)) {
             if (!isEqual(this.state.overwrite, prevState.overwrite)) {
@@ -375,11 +388,6 @@ export class ListVirtualized extends React.Component<ListProps, ListState> {
 
 
     onFilterChange: OnFilterChange = (field, filter) => {
-        this.data = [];
-        // @ts-ignore
-        this.gridRef.current && this.gridRef.current.scrollToItem({
-            rowIndex: 0
-        });
         this.setState(({filters}) => {
             const newFilters = {...filters};
             if (filter && !isEmpty(filter)) {

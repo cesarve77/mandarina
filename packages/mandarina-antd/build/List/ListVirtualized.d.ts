@@ -134,6 +134,7 @@ export declare class ListVirtualized extends React.Component<ListProps, ListStat
     visibleRowStartIndex: number;
     visibleRowStopIndex: number;
     constructor(props: ListProps);
+    componentDidUpdate(prevProps: ListProps, prevState: ListState): void;
     getSnapshotBeforeUpdate(prevProps: ListProps, prevState: ListState): null;
     static getDerivedStateFromProps(props: ListProps, state: ListState): Partial<ListState>;
     static defaultProps: {

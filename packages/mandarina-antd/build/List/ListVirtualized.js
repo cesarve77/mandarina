@@ -201,11 +201,6 @@ var ListVirtualized = /** @class */ (function (_super) {
             }
         };
         _this.onFilterChange = function (field, filter) {
-            _this.data = [];
-            // @ts-ignore
-            _this.gridRef.current && _this.gridRef.current.scrollToItem({
-                rowIndex: 0
-            });
             _this.setState(function (_a) {
                 var filters = _a.filters;
                 var newFilters = __assign({}, filters);
@@ -343,6 +338,18 @@ var ListVirtualized = /** @class */ (function (_super) {
         _this.overscanRowStopIndex = _this.firstLoad;
         return _this;
     }
+    ListVirtualized.prototype.componentDidUpdate = function (prevProps, prevState) {
+        // rows are cached by index, so they are stale once the sort or the filters change (from the header or from props)
+        if (!(0, lodash_1.isEqual)(prevState.sort, this.state.sort) || !(0, lodash_1.isEqual)(prevState.filters, this.state.filters)) {
+            this.data = [];
+            // @ts-ignore
+            this.gridRef.current && this.gridRef.current.scrollToItem({
+                rowIndex: 0
+            });
+            // the render that just happened may have filled this.data from the apollo cache before the reset
+            this.forceUpdate();
+        }
+    };
     ListVirtualized.prototype.getSnapshotBeforeUpdate = function (prevProps, prevState) {
         if (this.props.onFieldsChange && (this.props.onOverwriteChange)) {
             if (!(0, lodash_1.isEqual)(this.state.overwrite, prevState.overwrite)) {
