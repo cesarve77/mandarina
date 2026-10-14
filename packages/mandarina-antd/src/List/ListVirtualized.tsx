@@ -27,6 +27,7 @@ import arrayMove from 'array-move'
 import {deepClone} from "mandarina/build/Operations/Mutate";
 import {equalityFn} from "./utils";
 import Query from "react-apollo/Query";
+import {NetworkStatus} from "apollo-client";
 import {Result} from "antd";
 import {FindProps} from "mandarina/build/Operations/Find";
 
@@ -189,8 +190,8 @@ export class ListVirtualized extends React.Component<ListProps, ListState> {
     }
 
     componentDidUpdate(prevProps: ListProps, prevState: ListState) {
-        // rows are cached by index, so they are stale once the sort or the filters change (from the header or from props)
-        if (!isEqual(prevState.sort, this.state.sort) || !isEqual(prevState.filters, this.state.filters)) {
+        // rows are cached by index, so they are stale once the sort, the filters (from the header or from props) or the where change
+        if (!isEqual(prevState.sort, this.state.sort) || !isEqual(prevState.filters, this.state.filters) || !isEqual(prevProps.where, this.props.where)) {
             this.data = [];
             // @ts-ignore
             this.gridRef.current && this.gridRef.current.scrollToItem({
@@ -591,9 +592,11 @@ export class ListVirtualized extends React.Component<ListProps, ListState> {
                     this.stopPolling = stopPolling;
                     this.variables = variables;
                     let tHeadHeight = this.tHead.current && this.tHead.current.offsetHeight || 95;
+                    //polling runs in background, so it does not show the loading state (e.g. an empty list stays empty)
+                    const showLoading = loading && networkStatus !== NetworkStatus.poll
                     //while loading there is no count yet, so placeholder rows are rendered to show the loadingElement of each cell
                     const placeholderRowCount = this.data.length || Math.min(this.firstLoad, Math.ceil(height / (estimatedRowHeight || estimatedRowHeightDefault)))
-                    const rowCount = count || (loading && !error ? placeholderRowCount : 0)
+                    const rowCount = count || (showLoading && !error ? placeholderRowCount : 0)
                     const itemData = createItemData([...this.data], columns, refetch, query, variables, onClick, onMouseEnter, onMouseLeave);
                     let headerNode: ReactNode = null;
                     if (typeof header === 'function') {
@@ -652,7 +655,7 @@ export class ListVirtualized extends React.Component<ListProps, ListState> {
                                         useWindowAsScrollContainer
                                         tHead={this.tHead}
                                         grid={this.gridRef}
-                                        empty={!error && !loading && !count}
+                                        empty={!error && !showLoading && !count}
                                         shouldCancelStart={(event: any) => {
                                             // @ts-ignore
                                             return event.target && event.target.classList && event.target.classList.contains('react-resizable-handle') || event.target.classList.contains('no-draggable') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)
@@ -684,7 +687,7 @@ export class ListVirtualized extends React.Component<ListProps, ListState> {
                                     </SortableColumns>
                                 </div>
                                 {error && <Result status={"500"} subTitle={error.message}/>}
-                                {!error && !loading && !count && <Empty style={{margin: '40px'}} {...emptyProps}/>}
+                                {!error && !showLoading && !count && <Empty style={{margin: '40px'}} {...emptyProps}/>}
                                 {height !== 0 &&
                                     <Grid
                                         ref={this.gridRef}

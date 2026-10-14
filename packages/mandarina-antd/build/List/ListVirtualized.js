@@ -64,6 +64,7 @@ var SortableColumns_1 = require("./SortableColumns");
 var array_move_1 = __importDefault(require("array-move"));
 var Mutate_1 = require("mandarina/build/Operations/Mutate");
 var utils_2 = require("./utils");
+var apollo_client_1 = require("apollo-client");
 var antd_1 = require("antd");
 var estimatedColumnWidthDefault = 175;
 var estimatedRowHeightDefault = 60;
@@ -339,8 +340,8 @@ var ListVirtualized = /** @class */ (function (_super) {
         return _this;
     }
     ListVirtualized.prototype.componentDidUpdate = function (prevProps, prevState) {
-        // rows are cached by index, so they are stale once the sort or the filters change (from the header or from props)
-        if (!(0, lodash_1.isEqual)(prevState.sort, this.state.sort) || !(0, lodash_1.isEqual)(prevState.filters, this.state.filters)) {
+        // rows are cached by index, so they are stale once the sort, the filters (from the header or from props) or the where change
+        if (!(0, lodash_1.isEqual)(prevState.sort, this.state.sort) || !(0, lodash_1.isEqual)(prevState.filters, this.state.filters) || !(0, lodash_1.isEqual)(prevProps.where, this.props.where)) {
             this.data = [];
             // @ts-ignore
             this.gridRef.current && this.gridRef.current.scrollToItem({
@@ -453,9 +454,11 @@ var ListVirtualized = /** @class */ (function (_super) {
             _this.stopPolling = stopPolling;
             _this.variables = variables;
             var tHeadHeight = _this.tHead.current && _this.tHead.current.offsetHeight || 95;
+            //polling runs in background, so it does not show the loading state (e.g. an empty list stays empty)
+            var showLoading = loading && networkStatus !== apollo_client_1.NetworkStatus.poll;
             //while loading there is no count yet, so placeholder rows are rendered to show the loadingElement of each cell
             var placeholderRowCount = _this.data.length || Math.min(_this.firstLoad, Math.ceil(height / (estimatedRowHeight || estimatedRowHeightDefault)));
-            var rowCount = count || (loading && !error ? placeholderRowCount : 0);
+            var rowCount = count || (showLoading && !error ? placeholderRowCount : 0);
             var itemData = createItemData(__spreadArray([], _this.data, true), columns, refetch, query, variables, onClick, onMouseEnter, onMouseLeave);
             var headerNode = null;
             if (typeof header === 'function') {
@@ -474,7 +477,7 @@ var ListVirtualized = /** @class */ (function (_super) {
                         height: height + tHeadHeight
                     } },
                     react_1.default.createElement("div", { ref: _this.tHead, className: 'mandarina-list-thead', style: { width: width, height: tHeadHeight ? tHeadHeight : 'auto' } },
-                        react_1.default.createElement(SortableColumns_1.SortableColumns, { useWindowAsScrollContainer: true, tHead: _this.tHead, grid: _this.gridRef, empty: !error && !loading && !count, shouldCancelStart: function (event) {
+                        react_1.default.createElement(SortableColumns_1.SortableColumns, { useWindowAsScrollContainer: true, tHead: _this.tHead, grid: _this.gridRef, empty: !error && !showLoading && !count, shouldCancelStart: function (event) {
                                 // @ts-ignore
                                 return event.target && event.target.classList && event.target.classList.contains('react-resizable-handle') || event.target.classList.contains('no-draggable') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName);
                             }, axis: 'x', lockAxis: 'x', pressThreshold: 10, distance: 10, onSortEnd: _this.onColumnOrderChange, width: _this.estimatedColumnWidth * columns.length, height: tHeadHeight }, columns.map(function (column, index) {
@@ -482,7 +485,7 @@ var ListVirtualized = /** @class */ (function (_super) {
                                 react_1.default.createElement(SortableColumns_1.SortableColumn, { height: tHeadHeight, key: "item-".concat(column.field), index: index, columnIndex: index, column: column, sort: sort, overwrite: overwrite === null || overwrite === void 0 ? void 0 : overwrite[column.field], filters: filters, schema: schema, onResizeStop: _this.onResizeStop, onSortChange: _this.onSortChange, onFilterChange: _this.onFilterChange, onHideColumn: _this.onHideColumn }) : react_1.default.createElement("span", { key: index });
                         }))),
                     error && react_1.default.createElement(antd_1.Result, { status: "500", subTitle: error.message }),
-                    !error && !loading && !count && react_1.default.createElement(empty_1.default, __assign({ style: { margin: '40px' } }, emptyProps)),
+                    !error && !showLoading && !count && react_1.default.createElement(empty_1.default, __assign({ style: { margin: '40px' } }, emptyProps)),
                     height !== 0 &&
                         react_1.default.createElement(react_window_1.VariableSizeGrid, { ref: _this.gridRef, onScroll: _this.onScroll, height: height, rowCount: rowCount, estimatedColumnWidth: _this.estimatedColumnWidth, estimatedRowHeight: estimatedRowHeight, columnCount: columns.length, columnWidth: getColumnWidth, rowHeight: function (index) {
                                 if (rowHeight) {
