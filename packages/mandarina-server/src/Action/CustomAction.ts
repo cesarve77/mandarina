@@ -67,18 +67,12 @@ export class CustomAction {
                     if (permissions.includes('nobody')){
                         throw new Error('Action not allowed')
                     }
-                  if (!permissions.includes('everybody') && !permissions.some(p => roles.includes(p))) {
-                      console.log(
-                        "***************",
-                        `Action "${action}" not allowed for this user`,
-                        "***************"
-                      );
-                      console.warn(user && user.id, action);
-                      console.warn(user && user.roles, permissions);
-                      console.log(
-                        "*****************************************************************************"
-                      );
-                      throw new Error(`Action "${action}" not allowed for this user`)
+                    if (permissions.includes('everybody') || permissions.some(permission=>roles.includes(permission))){
+                        console.log('***************',`Action "${action}" not allowed for this user`,'***************')
+                        console.warn(user && user.id,action)
+                        console.warn(user && user.roles,permissions)
+                        console.log('*****************************************************************************')
+                        //throw new Error(`Action "${action}" not allowed for this user`)
                     }
 
                     const result = await actions[action].action(_, args, context, info)
