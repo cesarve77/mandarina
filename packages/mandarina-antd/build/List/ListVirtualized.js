@@ -443,6 +443,9 @@ var ListVirtualized = /** @class */ (function (_super) {
             if (!loading && count > _this.data.length) { //when your are polling or refetching and the count change
                 _this.data = __spreadArray(__spreadArray([], _this.data, true), Array(count - _this.data.length).fill(undefined), true);
             }
+            if (!loading && typeof count === 'number' && count < _this.data.length) { //rows were removed (e.g. deleted and refetched), drop the stale ones so they are not rendered later as placeholders
+                _this.data = _this.data.slice(0, count);
+            }
             if (dataCollection.length && !loading) {
                 // @ts-ignore
                 //this.gridRef.current &&  this.gridRef.current.resetAfterRowIndex(variables.skip)
@@ -454,8 +457,9 @@ var ListVirtualized = /** @class */ (function (_super) {
             _this.stopPolling = stopPolling;
             _this.variables = variables;
             var tHeadHeight = _this.tHead.current && _this.tHead.current.offsetHeight || 95;
-            //polling runs in background, so it does not show the loading state (e.g. an empty list stays empty)
-            var showLoading = loading && networkStatus !== apollo_client_1.NetworkStatus.poll;
+            //polling and refetching (e.g. the Observer refetches when the tab gets active again) run in background,
+            //so they do not show the loading state (e.g. an empty list stays empty); rows already counted keep their own loading cells
+            var showLoading = loading && networkStatus !== apollo_client_1.NetworkStatus.poll && networkStatus !== apollo_client_1.NetworkStatus.refetch;
             //while loading there is no count yet, so placeholder rows are rendered to show the loadingElement of each cell
             var placeholderRowCount = _this.data.length || Math.min(_this.firstLoad, Math.ceil(height / (estimatedRowHeight || estimatedRowHeightDefault)));
             var rowCount = count || (showLoading && !error ? placeholderRowCount : 0);
