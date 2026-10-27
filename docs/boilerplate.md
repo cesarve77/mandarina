@@ -9,7 +9,7 @@ The easiest way to start with mandarina
     
 * [docker](https://docs.docker.com/install/)
 * [git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)
-* [node](https://nodejs.org/es/) / [yarn](https://yarnpkg.com/lang/en/docs/install)
+* [node](https://nodejs.org/es/) (incluye npm)
 * [prisma](https://www.prisma.io/) (npm i -g prisma)
 * [graphql-cli](https://github.com/graphql-cli/graphql-cli) (npm i -g graphql-cli)
 
@@ -29,7 +29,7 @@ Where your-app-name should be your app chosen name
 
 In the same terminal 
 ```console
-yarn install
+npm install
 ```
 
 ### 1.3) Environment variables
@@ -41,7 +41,7 @@ cp .env.example .env
 ### 1.4) Generate Schema files
 
 ```console
-yarn run mandarina gen-files
+npm run mandarina gen-files
  ```
 
 ### 1.5) Deploy prisma server
@@ -56,7 +56,7 @@ In the same terminal
 cd prisma
 docker-compose up -d
 cd ..
-yarn run deploy-prisma
+npm run deploy-prisma
 ```
 Now prisma server should be running in http://localhost:5577
 
@@ -68,7 +68,7 @@ See: [secret keys](http://travistidwell.com/blog/2013/09/06/an-online-rsa-public
 ### 1.6) Run app server
 In a new terminal go to your app directory and run
 ```console
-yarn run server
+npm run server
 ```
 Now your app server should be running in http://localhost:8000 
 
@@ -76,7 +76,7 @@ Now your app server should be running in http://localhost:8000
 ### 1.7) Run app webpack
 In a new terminal go to your app directory and run
 ```console
-yarn run webpack
+npm run webpack
 ```
 Now your app  should be running in http://localhost:8080 
 

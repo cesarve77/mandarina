@@ -1,22 +1,16 @@
 {
   "name": "mandarina-repo",
-  "version": "2.9.0",
+  "version": "2.9.1",
   "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
   "dependencies": {
     "@types/lodash.get": "^4.4.4",
-    "docusaurus": "^1.5.1",
-    "markdown-it-include": "^1.1.0",
     "stringify-object": "^3.3.0",
     "lodash": "^4.17.21",
     "@types/lodash": "^4.14.192"
   },
   "scripts": {
-    "yarn": "cd packages/mandarina/ && rm -fr node_modules && yarn && cd ../mandarina-server/ && rm -fr node_modules && yarn link mandarina &&  yarn  && cd ../mandarina/ && rm -fr node_modules && yarn link mandarina && yarn ",
-    "publish-docs": "GIT_USER=cesarve77 cd website && docusaurus-publish",
-    "start": "cd website && yarn start",
+    "preinstall-all": "node -e \"const m=+(process.env.npm_config_user_agent||'').replace(/^npm\\/(\\d+).*/,'$1');if(!(m>=11)){console.error('Se necesita npm >= 11 (npm 10 pierde los overrides anidados al instalar con package-lock.json). Ejecuta: npm i -g npm@11');process.exit(1)}\"",
+    "install-all": "npm install && cd packages/mandarina && rm -rf node_modules && npm install && cd ../mandarina-server && rm -rf node_modules && npm install && cd ../mandarina-antd && rm -rf node_modules && npm install",
     "tsc": "tsc -p ./packages/mandarina && tsc -p ./packages/mandarina-server && tsc -p ./packages/mandarina-antd/tsconfig.ts.json && tsc -p ./packages/mandarina-antd/tsconfig.js.json",
     "bump-publish": "node scripts/bump-publish.js",
     "publish": "npm whoami && cd packages/mandarina  && npm publish && cd ../mandarina-antd && npm publish && cd ../mandarina-server && npm publish  && cd .. && cd ..",
@@ -25,16 +19,7 @@
     "test-prisma-deploy": "cd __TEST__/prisma && prisma deploy"
   },
   "devDependencies": {
-    "apollo-cache-inmemory": "^1.5.1",
-    "apollo-client": "^2.5.1",
-    "apollo-link-http": "^1.5.14",
-    "coffee-script": "^1.12.7",
-    "graphql-yoga": "^1.17.4",
-    "merge-graphql-schemas": "^1.5.8",
-    "prisma-binding": "^2.3.10",
-    "react-apollo": "^2.5.5",
-    "typescript": "4.9.5",
-    "unfetch": "^4.1.0"
+    "typescript": "4.9.5"
   },
   "repository": {
     "type": "git",
@@ -52,5 +37,8 @@
   },
   "homepage": "https://github.com/cesarve77/mandarina#readme",
   "description": "",
-  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+  "packageManager": "npm@11.21.1",
+  "engines": {
+    "npm": ">=11"
+  }
 }

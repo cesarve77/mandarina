@@ -1,17 +1,22 @@
 {
   "name": "mandarina-antd",
-  "version": "2.9.0",
+  "version": "2.9.1",
   "description": "Antd styling for mandarina",
   "main": "build/index.js",
   "types": "build/index.d.ts",
   "author": "César Ramos",
   "license": "ISC",
-  "resolutions": {
-    "**/**/react-apollo": "2.5.6",
-    "**/**/apollo-client": "2.6.4",
-    "**/**/graphql": "14.5.7",
+  "overrides": {
+    "react-apollo": "2.5.6",
+    "apollo-client": "2.6.4",
+    "graphql": "14.5.7",
     "@types/react": "16.8.25",
-    "@types/react-dom": "16.8.5"
+    "@types/react-dom": "16.8.5",
+    "@types/node": "^24.10.1",
+    "antd": {
+      "node-fetch": "^2.6.7",
+      "immutable": "^3.8.3"
+    }
   },
   "dependencies": {
     "@types/graphql": "14.5.0",
@@ -38,13 +43,14 @@
     "@types/react": "16.8.25",
     "@types/react-dom": "16.8.5",
     "antd": "^3.20.5",
+    "apollo-client": "2.6.4",
     "enzyme": "^3.10.0",
     "enzyme-adapter-react-16": "^1.14.0",
     "graphql": "14.5.7",
     "graphql-tag": "^2.10.1",
     "jest": "^30.2.0",
     "jsdom-global": "^3.0.2",
-    "mandarina": "2.9.0",
+    "mandarina": "file:../mandarina",
     "react": "^16.8.6",
     "react-apollo": "2.5.6",
     "react-dom": "^16.8.6",

@@ -18,3 +18,31 @@ get one param the object result of the query, e.g: for  query: "id,name" get  {i
 
 
 
+
+## Dependencias con vulnerabilidades conocidas
+
+`antd` 3 (peerDependency) está en fin de vida y arrastra `immutable` 3.7 y `node-fetch` 1.x
+a través de `rc-editor-mention` / `draft-js`, componentes que mandarina-antd no usa. Este
+paquete los parchea con `overrides` de npm; la app consumidora, que es quien instala
+`antd`, tiene que copiar lo mismo en su `package.json`:
+
+```json
+"overrides": {
+  "antd": {
+    "node-fetch": "^2.6.7",
+    "immutable": "^3.8.3"
+  }
+}
+```
+
+Con npm hace falta la versión 11 o superior: npm 10 ignora los `overrides` anidados cuando ya existe
+`package-lock.json` y deja instaladas las versiones vulnerables.
+
+Si la app usa yarn en lugar de npm, el equivalente es:
+
+```json
+"resolutions": {
+  "antd/**/node-fetch": "^2.6.7",
+  "antd/**/immutable": "^3.8.3"
+}
+```

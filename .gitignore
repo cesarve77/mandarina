@@ -11,4 +11,4 @@ packages/mandarina-server/.idea/
 website/node_modules
 node_modules
 codealike.json
-/yarn-error.log
+npm-debug.log*
