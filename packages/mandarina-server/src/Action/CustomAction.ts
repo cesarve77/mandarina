@@ -3,6 +3,7 @@ import {TableInstanceNotFound} from "../Errors/TableInstanceNotFound";
 import {UniqueActionError} from "../Errors/UniqueActionError";
 import Mandarina from "../Mandarina";
 import {Hook} from "../Table/Table";
+import {unauthorizedError} from "mandarina/build/Errors/GraphQLErrors";
 
 
 export class CustomAction {
@@ -65,7 +66,7 @@ export class CustomAction {
 
                     const permissions: string[]= actions[action].permission || []
                     if (permissions.includes('nobody')){
-                        throw new Error('Action not allowed')
+                        throw unauthorizedError(`401, Action "${action}" is not allowed`, {action})
                     }
                   if (!permissions.includes('everybody') && !permissions.some(p => roles.includes(p))) {
                       console.log(
@@ -78,7 +79,7 @@ export class CustomAction {
                       console.log(
                         "*****************************************************************************"
                       );
-                      throw new Error(`Action "${action}" not allowed for this user`)
+                      throw unauthorizedError(`401, Action "${action}" not allowed for this user`, {action})
                     }
 
                     const result = await actions[action].action(_, args, context, info)

@@ -63,6 +63,7 @@ export type UserType = {
 ```typescript jsx
 import Mandarina from "mandarina-server";
 import {getConfig} from 'mandarina-server'
+import {unauthorizedError} from 'mandarina'
 import jwt from 'jsonwebtoken'
 
 const config=getConfig()
@@ -73,7 +74,8 @@ export const getUser = async ({token, prisma}: Context) => {
     try {
         user = jwt.verify(token, config.secret)
     } catch (e) {
-        throw new Error('401 token expired!')
+        // A plain Error is masked by graphql-yoga as "Unexpected error.", use a GraphQLError instead
+        throw unauthorizedError('401 token expired!')
     }
     return user
 

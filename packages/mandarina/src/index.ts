@@ -7,6 +7,13 @@ import {FindOne} from './Operations/Find'
 import {Find} from './Operations/Find'
 import {Integer} from './Schema/Schema'
 import {AuthFind, AuthFindOne} from "./Operations/Find";
+import {
+    createGraphQLError,
+    isNotFoundError,
+    isUnauthorizedError,
+    notFoundError,
+    unauthorizedError
+} from "./Errors/GraphQLErrors";
 
 export {
     Delete,
@@ -19,6 +26,11 @@ export {
     Update,
     FindOne,
     Find,
+    createGraphQLError,
+    unauthorizedError,
+    notFoundError,
+    isUnauthorizedError,
+    isNotFoundError,
 }
 
 

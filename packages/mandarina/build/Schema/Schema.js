@@ -51,6 +51,7 @@ var Validators_1 = require("./Validators");
 var utils_1 = require("./utils");
 var UniqueSchemaError_1 = require("../Errors/UniqueSchemaError");
 var SchemaInstanceNotFound_1 = require("../Errors/SchemaInstanceNotFound");
+var GraphQLErrors_1 = require("../Errors/GraphQLErrors");
 var utils_2 = require("../utils");
 var flat_1 = require("flat");
 /**
@@ -74,14 +75,14 @@ var Schema = /** @class */ (function () {
                 var field = fields_1[_i];
                 if (!_this.getFieldPermission(field, 'read', roles)) {
                     console.error(_this.name, _this.getPathDefinition(field), roles);
-                    throw new Error("401.1, You are not allowed to read \"".concat(field, "\" on ").concat(_this.name));
+                    throw (0, GraphQLErrors_1.unauthorizedError)("401.1, You are not allowed to read \"".concat(field, "\" on ").concat(_this.name), { schema: _this.name, field: field, action: 'read' });
                 }
             }
         };
         this.validateConnection = function (roles) {
             if (!_this.getSchemaPermission(roles, 'read')) {
                 console.error(_this.name, _this.permissions, roles);
-                throw new Error("401.2, You are not allowed to read on ".concat(_this.name));
+                throw (0, GraphQLErrors_1.unauthorizedError)("401.2, You are not allowed to read on ".concat(_this.name), { schema: _this.name, action: 'read' });
             }
         };
         this.validateMutation = function (action, mutation, roles) {
@@ -105,7 +106,7 @@ var Schema = /** @class */ (function () {
                             if (operation === 'set' || operation === 'connect') {
                                 var allowed = schema.getFieldPermission('id', action, roles);
                                 if (!allowed)
-                                    throw new Error("401.3, You are not allowed to ".concat(operation, " \"").concat(field, ".id\" on ").concat(_this.name));
+                                    throw (0, GraphQLErrors_1.unauthorizedError)("401.3, You are not allowed to ".concat(operation, " \"").concat(field, ".id\" on ").concat(_this.name), { schema: _this.name, field: "".concat(field, ".id"), action: action });
                                 continue;
                             }
                             var args2 = data[field][operation];
@@ -131,7 +132,7 @@ var Schema = /** @class */ (function () {
                     else {
                         var allowed = _this.getFieldPermission(field, action, roles);
                         if (!allowed)
-                            throw new Error("401.4, You are not allowed to ".concat(action, " \"").concat(field, "\" on ").concat(_this.name, "."));
+                            throw (0, GraphQLErrors_1.unauthorizedError)("401.4, You are not allowed to ".concat(action, " \"").concat(field, "\" on ").concat(_this.name, "."), { schema: _this.name, field: field, action: action });
                     }
                 }
             }

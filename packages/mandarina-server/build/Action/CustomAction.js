@@ -44,6 +44,7 @@ var Schema_1 = require("mandarina/build/Schema/Schema");
 var TableInstanceNotFound_1 = require("../Errors/TableInstanceNotFound");
 var UniqueActionError_1 = require("../Errors/UniqueActionError");
 var Mandarina_1 = __importDefault(require("../Mandarina"));
+var GraphQLErrors_1 = require("mandarina/build/Errors/GraphQLErrors");
 var CustomAction = /** @class */ (function () {
     /**
      *
@@ -90,14 +91,14 @@ var CustomAction = /** @class */ (function () {
                             roles = (user && user.roles) || [];
                             permissions = actions[action].permission || [];
                             if (permissions.includes('nobody')) {
-                                throw new Error('Action not allowed');
+                                throw (0, GraphQLErrors_1.unauthorizedError)("401, Action \"".concat(action, "\" is not allowed"), { action: action });
                             }
                             if (!permissions.includes('everybody') && !permissions.some(function (p) { return roles.includes(p); })) {
                                 console.log("***************", "Action \"".concat(action, "\" not allowed for this user"), "***************");
                                 console.warn(user && user.id, action);
                                 console.warn(user && user.roles, permissions);
                                 console.log("*****************************************************************************");
-                                throw new Error("Action \"".concat(action, "\" not allowed for this user"));
+                                throw (0, GraphQLErrors_1.unauthorizedError)("401, Action \"".concat(action, "\" not allowed for this user"), { action: action });
                             }
                             return [4 /*yield*/, actions[action].action(_, args, context, info)];
                         case 2:

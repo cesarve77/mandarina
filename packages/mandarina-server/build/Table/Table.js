@@ -56,6 +56,7 @@ var UniqueSchemaError_1 = require("mandarina/build/Errors/UniqueSchemaError");
 var SchemaInstanceNotFound_1 = require("mandarina/build/Errors/SchemaInstanceNotFound");
 var utils_1 = require("mandarina/build/Schema/utils");
 var MissingIDTableError_1 = require("mandarina/build/Errors/MissingIDTableError");
+var GraphQLErrors_1 = require("mandarina/build/Errors/GraphQLErrors");
 var Mandarina_1 = __importDefault(require("../Mandarina"));
 var Mutate_1 = require("mandarina/build/Operations/Mutate");
 var language_1 = require("graphql/language");
@@ -230,7 +231,9 @@ var Table = /** @class */ (function () {
                             case 3:
                                 exists = (_b.sent());
                                 if (!exists) {
-                                    throw new Error("".concat(action, " on ").concat(this.schema.name, " not found for ").concat(JSON.stringify(where)));
+                                    // The security `where` stays in the server log, the client only gets a descriptive message
+                                    console.error("".concat(action, " on ").concat(this.schema.name, " not found for ").concat(JSON.stringify(finalWhere)));
+                                    throw (0, GraphQLErrors_1.notFoundError)("404, ".concat(this.schema.name, " not found or you are not allowed to ").concat(action, " it"), { schema: this.schema.name, action: action });
                                 }
                                 _b.label = 4;
                             case 4:

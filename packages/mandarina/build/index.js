@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Find = exports.FindOne = exports.Update = exports.Create = exports.Schema = exports.AuthFindOne = exports.AuthFind = exports.Auth = exports.Integer = exports.Delete = void 0;
+exports.isNotFoundError = exports.isUnauthorizedError = exports.notFoundError = exports.unauthorizedError = exports.createGraphQLError = exports.Find = exports.FindOne = exports.Update = exports.Create = exports.Schema = exports.AuthFindOne = exports.AuthFind = exports.Auth = exports.Integer = exports.Delete = void 0;
 var Schema_1 = require("./Schema/Schema");
 Object.defineProperty(exports, "Schema", { enumerable: true, get: function () { return Schema_1.Schema; } });
 var Auth_1 = __importDefault(require("./Auth/Auth"));
@@ -23,4 +23,10 @@ Object.defineProperty(exports, "Integer", { enumerable: true, get: function () {
 var Find_3 = require("./Operations/Find");
 Object.defineProperty(exports, "AuthFind", { enumerable: true, get: function () { return Find_3.AuthFind; } });
 Object.defineProperty(exports, "AuthFindOne", { enumerable: true, get: function () { return Find_3.AuthFindOne; } });
+var GraphQLErrors_1 = require("./Errors/GraphQLErrors");
+Object.defineProperty(exports, "createGraphQLError", { enumerable: true, get: function () { return GraphQLErrors_1.createGraphQLError; } });
+Object.defineProperty(exports, "isNotFoundError", { enumerable: true, get: function () { return GraphQLErrors_1.isNotFoundError; } });
+Object.defineProperty(exports, "isUnauthorizedError", { enumerable: true, get: function () { return GraphQLErrors_1.isUnauthorizedError; } });
+Object.defineProperty(exports, "notFoundError", { enumerable: true, get: function () { return GraphQLErrors_1.notFoundError; } });
+Object.defineProperty(exports, "unauthorizedError", { enumerable: true, get: function () { return GraphQLErrors_1.unauthorizedError; } });
 //# sourceMappingURL=index.js.map

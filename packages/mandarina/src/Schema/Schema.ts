@@ -5,6 +5,7 @@ import {isDate, isInteger, isNumber, isString} from "./Validators";
 import {capitalize, forceType, hasValidator, pluralize, singularize} from "./utils";
 import {UniqueSchemaError} from '../Errors/UniqueSchemaError';
 import {SchemaInstanceNotFound} from '../Errors/SchemaInstanceNotFound';
+import {unauthorizedError} from '../Errors/GraphQLErrors';
 import {getDecendentsDot, insertParents} from "../utils";
 import * as React from "react";
 import {flatten} from "flat";
@@ -317,14 +318,14 @@ export class Schema {
         for (const field of fields) {
             if (!this.getFieldPermission(field, 'read', roles)) {
                 console.error(this.name, this.getPathDefinition(field), roles)
-                throw new Error(`401.1, You are not allowed to read "${field}" on ${this.name}`)
+                throw unauthorizedError(`401.1, You are not allowed to read "${field}" on ${this.name}`, {schema: this.name, field, action: 'read'})
             }
         }
     }
     validateConnection = (roles: string[]) => {
         if (!this.getSchemaPermission(roles, 'read')) {
             console.error(this.name, this.permissions, roles);
-            throw new Error(`401.2, You are not allowed to read on ${this.name}`)
+            throw unauthorizedError(`401.2, You are not allowed to read on ${this.name}`, {schema: this.name, action: 'read'})
         }
     }
 
@@ -344,7 +345,7 @@ export class Schema {
 
                         if (operation === 'set' || operation === 'connect') {
                             const allowed = schema.getFieldPermission('id', action, roles)
-                            if (!allowed) throw new Error(`401.3, You are not allowed to ${operation} "${field}.id" on ${this.name}`)
+                            if (!allowed) throw unauthorizedError(`401.3, You are not allowed to ${operation} "${field}.id" on ${this.name}`, {schema: this.name, field: `${field}.id`, action})
                             continue
                         }
                         let args2 = data[field][operation]
@@ -363,7 +364,7 @@ export class Schema {
                     }
                 } else {
                     const allowed = this.getFieldPermission(field, action, roles)
-                    if (!allowed) throw new Error(`401.4, You are not allowed to ${action} "${field}" on ${this.name}.`)
+                    if (!allowed) throw unauthorizedError(`401.4, You are not allowed to ${action} "${field}" on ${this.name}.`, {schema: this.name, field, action})
                 }
             }
 

@@ -6,6 +6,7 @@ import {UniqueSchemaError} from 'mandarina/build/Errors/UniqueSchemaError';
 import {SchemaInstanceNotFound} from "mandarina/build/Errors/SchemaInstanceNotFound";
 import {capitalize} from 'mandarina/build/Schema/utils';
 import {MissingIdTableError} from "mandarina/build/Errors/MissingIDTableError";
+import {notFoundError} from "mandarina/build/Errors/GraphQLErrors";
 import {ErrorFromServerMapper} from "mandarina/build/Schema/Schema";
 import Mandarina, {UserType} from "../Mandarina";
 import {deepClone} from "mandarina/build/Operations/Mutate";
@@ -127,7 +128,9 @@ export class Table {
                             let finalWhere = args.where ? {AND: [args.where, where]} : where
                             const exists = (await context.prisma.exists[this.name](finalWhere))
                             if (!exists) {
-                                throw new Error(`${action} on ${this.schema.name} not found for ${JSON.stringify(where)}`)
+                                // The security `where` stays in the server log, the client only gets a descriptive message
+                                console.error(`${action} on ${this.schema.name} not found for ${JSON.stringify(finalWhere)}`)
+                                throw notFoundError(`404, ${this.schema.name} not found or you are not allowed to ${action} it`, {schema: this.schema.name, action})
                             }
 
 
