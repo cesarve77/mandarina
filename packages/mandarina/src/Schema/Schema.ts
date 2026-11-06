@@ -337,7 +337,6 @@ export class Schema {
             const fields = Object.keys(data)
             for (const field of fields) {
                 const def = this.getPathDefinition(field)
-                const inline = !!(def.table && def.table.relation && def.table.relation.link === 'INLINE')
                 if (def.isTable) {
                     const schema = Schema.getInstance(def.type)
                     const operations = Object.keys(data[field])
@@ -351,9 +350,12 @@ export class Schema {
                         let args2 = data[field][operation]
                         if (!Array.isArray(args2)) args2 = [args2]
                         if (operation !== 'upsert') {
-                            for (let arg2 of args2) {
-                                if (inline || operation !== 'update') arg2 = {data: arg2}
-                                schema.validateMutation(action, arg2, roles)
+                            // only list relations send [{where, data}] (update, updateMany); every other operation
+                            // sends the data itself. Deciding by `inline` left the nested update of a single relation
+                            // without `data`, so its fields were never checked (e.g. user.profile.update.roles).
+                            const withWhere = def.isArray && (operation === 'update' || operation === 'updateMany')
+                            for (const arg2 of args2) {
+                                schema.validateMutation(action, withWhere ? arg2 : {data: arg2}, roles)
                             }
                         } else {
                             for (let arg2 of args2) {

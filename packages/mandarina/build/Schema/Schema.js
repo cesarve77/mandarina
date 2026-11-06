@@ -97,7 +97,6 @@ var Schema = /** @class */ (function () {
                 for (var _a = 0, fields_2 = fields; _a < fields_2.length; _a++) {
                     var field = fields_2[_a];
                     var def = _this.getPathDefinition(field);
-                    var inline = !!(def.table && def.table.relation && def.table.relation.link === 'INLINE');
                     if (def.isTable) {
                         var schema = Schema.getInstance(def.type);
                         var operations = Object.keys(data[field]);
@@ -113,11 +112,13 @@ var Schema = /** @class */ (function () {
                             if (!Array.isArray(args2))
                                 args2 = [args2];
                             if (operation !== 'upsert') {
+                                // only list relations send [{where, data}] (update, updateMany); every other operation
+                                // sends the data itself. Deciding by `inline` left the nested update of a single relation
+                                // without `data`, so its fields were never checked (e.g. user.profile.update.roles).
+                                var withWhere = def.isArray && (operation === 'update' || operation === 'updateMany');
                                 for (var _c = 0, args2_1 = args2; _c < args2_1.length; _c++) {
                                     var arg2 = args2_1[_c];
-                                    if (inline || operation !== 'update')
-                                        arg2 = { data: arg2 };
-                                    schema.validateMutation(action, arg2, roles);
+                                    schema.validateMutation(action, withWhere ? arg2 : { data: arg2 }, roles);
                                 }
                             }
                             else {
