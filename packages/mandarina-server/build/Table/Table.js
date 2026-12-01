@@ -62,6 +62,7 @@ var Mutate_1 = require("mandarina/build/Operations/Mutate");
 var language_1 = require("graphql/language");
 var stringify_object_1 = __importDefault(require("stringify-object"));
 var lodash_1 = require("lodash");
+var connectTargets_1 = require("./connectTargets");
 // import {flatten, unflatten} from "flat";
 /**
  *
@@ -73,6 +74,70 @@ var lodash_1 = require("lodash");
 var Table = /** @class */ (function () {
     function Table(schema, tableOptions) {
         var _this = this;
+        /**
+         * Every record a mutation links through a nested `connect` / `set` must pass the `connectWhere` of its table.
+         * Without it a user could attach records it is not allowed to touch (e.g. another family's bank or members)
+         * to a record it owns: the schema permissions only check the `id` field of the target, not which record it is.
+         * Schemas without `connectWhere` (or `Table.setConnectWhere`) keep the previous behaviour (only the `id`
+         * permission). Records created by the same mutation are skipped, since `set` lists them next to the existing
+         * ones.
+         */
+        this.validateConnects = function (args, user, context, operationName) { return __awaiter(_this, void 0, void 0, function () {
+            var _a, targets, createdIds, checked, checks, _loop_1, _i, targets_1, target;
+            var _this = this;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        _a = (0, connectTargets_1.collectMutationConnectTargets)(this.schema, args), targets = _a.targets, createdIds = _a.createdIds;
+                        checked = new Set();
+                        checks = [];
+                        _loop_1 = function (target) {
+                            if ((0, connectTargets_1.isCreatedInSameMutation)(target, createdIds))
+                                return "continue";
+                            var table = Table.instances[target.type];
+                            var connectWhere = (table && table.options.connectWhere) || Table.connectWheres[target.type];
+                            if (!connectWhere)
+                                return "continue";
+                            var where = connectWhere === true
+                                ? table && table.options.where && table.options.where(user, 'connect', operationName)
+                                : connectWhere(user, operationName);
+                            if (!where || (0, lodash_1.isEmpty)(where))
+                                return "continue";
+                            var key = "".concat(target.type, ":").concat(JSON.stringify(target.where));
+                            if (checked.has(key))
+                                return "continue";
+                            checked.add(key);
+                            checks.push((function () { return __awaiter(_this, void 0, void 0, function () {
+                                var exists;
+                                return __generator(this, function (_a) {
+                                    switch (_a.label) {
+                                        case 0: return [4 /*yield*/, context.prisma.exists[target.type]({ AND: [target.where, where] })];
+                                        case 1:
+                                            exists = _a.sent();
+                                            if (!exists) {
+                                                console.error("connect on ".concat(this.schema.name, ".").concat(target.path, " denied for ").concat(JSON.stringify(target.where)));
+                                                throw (0, GraphQLErrors_1.unauthorizedError)("401.5, You are not allowed to connect \"".concat(target.path, "\" on ").concat(this.schema.name), {
+                                                    schema: this.schema.name,
+                                                    field: target.path,
+                                                    action: 'connect'
+                                                });
+                                            }
+                                            return [2 /*return*/];
+                                    }
+                                });
+                            }); })());
+                        };
+                        for (_i = 0, targets_1 = targets; _i < targets_1.length; _i++) {
+                            target = targets_1[_i];
+                            _loop_1(target);
+                        }
+                        return [4 /*yield*/, Promise.all(checks)];
+                    case 1:
+                        _b.sent();
+                        return [2 /*return*/];
+                }
+            });
+        }); };
         this.insertWhereIntoInfo = function (info, user, isSingleMutation, action, operationName) {
             var _a, _b;
             if (isSingleMutation === void 0) { isSingleMutation = false; }
@@ -159,6 +224,14 @@ var Table = /** @class */ (function () {
         this.options = __assign({}, tableOptions);
         Table.instances[this.name] = this;
     }
+    /**
+     * Connect policy for a schema without a Table (see `TableShapeOptions.connectWhere`). Creating a Table only to
+     * hold it would also expose its default resolvers and change the generated datamodel. A Table's own
+     * `connectWhere` takes precedence.
+     */
+    Table.setConnectWhere = function (schemaName, connectWhere) {
+        Table.connectWheres[schemaName] = connectWhere;
+    };
     Table.getInstance = function (name) {
         if (!Table.instances[name]) {
             throw new SchemaInstanceNotFound_1.SchemaInstanceNotFound(name);
@@ -222,7 +295,7 @@ var Table = /** @class */ (function () {
                                 _b.sent();
                                 isSingleMutation = operationName === this.schema.names.mutation.update || operationName === this.schema.names.mutation.create;
                                 _a = this.insertWhereIntoInfo(info, user, isSingleMutation, action, operationName), queryString = _a.queryString, fields = _a.fields;
-                                if (!(type === 'mutation')) return [3 /*break*/, 8];
+                                if (!(type === 'mutation')) return [3 /*break*/, 9];
                                 if (!(isSingleMutation && (action === 'update' || action === 'delete'))) return [3 /*break*/, 4];
                                 where = this.options.where && this.options.where(user, action, operationName);
                                 if (!where) return [3 /*break*/, 4];
@@ -239,11 +312,16 @@ var Table = /** @class */ (function () {
                             case 4:
                                 //VALIDATE IF USER CAN MUTATE THOSE FIELDS
                                 this.schema.validateMutation(action, (0, Mutate_1.deepClone)(args), user && user.roles || []);
-                                return [4 /*yield*/, this.callHook(this.name, "before".concat(capitalizedAction), _, args, context, info)];
+                                //VALIDATE IF USER CAN LINK THE RECORDS IT CONNECTS (before the hooks: their own connects are trusted)
+                                return [4 /*yield*/, this.validateConnects(args, user, context, operationName)];
                             case 5:
+                                //VALIDATE IF USER CAN LINK THE RECORDS IT CONNECTS (before the hooks: their own connects are trusted)
+                                _b.sent();
+                                return [4 /*yield*/, this.callHook(this.name, "before".concat(capitalizedAction), _, args, context, info)];
+                            case 6:
                                 _b.sent();
                                 return [4 /*yield*/, context.prisma.request(queryString, args)];
-                            case 6:
+                            case 7:
                                 data = (_b.sent());
                                 if (data.errors) {
                                     console.error(data.errors);
@@ -251,15 +329,15 @@ var Table = /** @class */ (function () {
                                 result = Object.values(data.data)[0];
                                 context.result = result;
                                 return [4 /*yield*/, this.callHook(this.name, "after".concat(capitalizedAction), _, args, context, info)];
-                            case 7:
+                            case 8:
                                 _b.sent();
                                 this.schema.validateQuery(fields, user && user.roles || []);
-                                _b.label = 8;
-                            case 8:
-                                if (!(type === 'query')) return [3 /*break*/, 12];
+                                _b.label = 9;
+                            case 9:
+                                if (!(type === 'query')) return [3 /*break*/, 13];
                                 // console.dir(JSON.parse(JSON.stringify(info)),{depth:1})
                                 return [4 /*yield*/, this.callHook(this.name, 'beforeQuery', _, args, context, info)];
-                            case 9:
+                            case 10:
                                 // console.dir(JSON.parse(JSON.stringify(info)),{depth:1})
                                 _b.sent();
                                 if (!!info.fieldName.match(/Connection$/)) {
@@ -274,7 +352,7 @@ var Table = /** @class */ (function () {
                                     queryString = queryString.replace(new RegExp("".concat(this.schema.names.input.where.single, "!?")), this.schema.names.input.where.plural + '!');
                                 }
                                 return [4 /*yield*/, context.prisma.request(queryString, args)];
-                            case 10:
+                            case 11:
                                 data = (_b.sent());
                                 if (data.errors) {
                                     console.error(data.errors);
@@ -286,10 +364,10 @@ var Table = /** @class */ (function () {
                                 }
                                 context.result = result;
                                 return [4 /*yield*/, this.callHook(this.name, 'afterQuery', _, args, context, info)];
-                            case 11:
+                            case 12:
                                 _b.sent();
-                                _b.label = 12;
-                            case 12: return [2 /*return*/, result];
+                                _b.label = 13;
+                            case 13: return [2 /*return*/, result];
                         }
                     });
                 });
@@ -417,6 +495,8 @@ var Table = /** @class */ (function () {
         });
     };
     Table.hooks = {};
+    // connect policies of schemas that have no Table (sub schemas embedded in a table, e.g. a family's bank)
+    Table.connectWheres = {};
     Table.setGlobalHooks = function (hooks) {
         Table.hooks = hooks;
     };

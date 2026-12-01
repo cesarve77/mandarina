@@ -6,7 +6,7 @@ import {UniqueSchemaError} from 'mandarina/build/Errors/UniqueSchemaError';
 import {SchemaInstanceNotFound} from "mandarina/build/Errors/SchemaInstanceNotFound";
 import {capitalize} from 'mandarina/build/Schema/utils';
 import {MissingIdTableError} from "mandarina/build/Errors/MissingIDTableError";
-import {notFoundError} from "mandarina/build/Errors/GraphQLErrors";
+import {notFoundError, unauthorizedError} from "mandarina/build/Errors/GraphQLErrors";
 import {ErrorFromServerMapper} from "mandarina/build/Schema/Schema";
 import Mandarina, {UserType} from "../Mandarina";
 import {deepClone} from "mandarina/build/Operations/Mutate";
@@ -14,6 +14,7 @@ import {parseValue, print, Source, visit} from 'graphql/language'
 import {GraphQLResolveInfo} from "graphql";
 import stringifyObject from 'stringify-object'
 import {isEmpty} from "lodash";
+import {collectMutationConnectTargets, isCreatedInSameMutation} from "./connectTargets";
 
 // import {flatten, unflatten} from "flat";
 
@@ -28,6 +29,8 @@ export class Table {
     // An object with all table instances created
     static instances: { [name: string]: Table };
     protected static hooks: Hooks = {}
+    // connect policies of schemas that have no Table (sub schemas embedded in a table, e.g. a family's bank)
+    protected static connectWheres: { [schemaName: string]: ConnectWhereFunction } = {}
     public schema: Schema;
     public name: string;
     public options: TableSchemaOptions & TableShapeOptions;
@@ -52,6 +55,15 @@ export class Table {
 
     static setGlobalHooks = (hooks: Hooks) => {
         Table.hooks = hooks
+    }
+
+    /**
+     * Connect policy for a schema without a Table (see `TableShapeOptions.connectWhere`). Creating a Table only to
+     * hold it would also expose its default resolvers and change the generated datamodel. A Table's own
+     * `connectWhere` takes precedence.
+     */
+    static setConnectWhere(schemaName: string, connectWhere: ConnectWhereFunction) {
+        Table.connectWheres[schemaName] = connectWhere
     }
 
     static getInstance(name: string): Table {
@@ -138,6 +150,8 @@ export class Table {
                     }
                     //VALIDATE IF USER CAN MUTATE THOSE FIELDS
                     this.schema.validateMutation(action, deepClone(args), user && user.roles || []);
+                    //VALIDATE IF USER CAN LINK THE RECORDS IT CONNECTS (before the hooks: their own connects are trusted)
+                    await this.validateConnects(args, user, context, operationName);
                     await this.callHook(this.name, <HookName>`before${capitalizedAction}`, _, args, context, info);
                     /*
                     HACK https://github.com/prisma/prisma/issues/4327
@@ -200,6 +214,45 @@ export class Table {
             }
         });
         return resultResolvers;
+    }
+
+    /**
+     * Every record a mutation links through a nested `connect` / `set` must pass the `connectWhere` of its table.
+     * Without it a user could attach records it is not allowed to touch (e.g. another family's bank or members)
+     * to a record it owns: the schema permissions only check the `id` field of the target, not which record it is.
+     * Schemas without `connectWhere` (or `Table.setConnectWhere`) keep the previous behaviour (only the `id`
+     * permission). Records created by the same mutation are skipped, since `set` lists them next to the existing
+     * ones.
+     */
+    validateConnects = async (args: any, user: UserType | null | undefined, context: Context, operationName: string) => {
+        const {targets, createdIds} = collectMutationConnectTargets(this.schema, args)
+        const checked = new Set<string>()
+        const checks: Promise<void>[] = []
+        for (const target of targets) {
+            if (isCreatedInSameMutation(target, createdIds)) continue
+            const table = Table.instances[target.type]
+            const connectWhere = (table && table.options.connectWhere) || Table.connectWheres[target.type]
+            if (!connectWhere) continue
+            const where = connectWhere === true
+                ? table && table.options.where && table.options.where(user, 'connect', operationName)
+                : connectWhere(user, operationName)
+            if (!where || isEmpty(where)) continue
+            const key = `${target.type}:${JSON.stringify(target.where)}`
+            if (checked.has(key)) continue
+            checked.add(key)
+            checks.push((async () => {
+                const exists = await context.prisma.exists[target.type]({AND: [target.where, where]})
+                if (!exists) {
+                    console.error(`connect on ${this.schema.name}.${target.path} denied for ${JSON.stringify(target.where)}`)
+                    throw unauthorizedError(`401.5, You are not allowed to connect "${target.path}" on ${this.schema.name}`, {
+                        schema: this.schema.name,
+                        field: target.path,
+                        action: 'connect'
+                    })
+                }
+            })())
+        }
+        await Promise.all(checks)
     }
 
     insertWhereIntoInfo = (info: GraphQLResolveInfo, user: UserType | null | undefined, isSingleMutation = false, action: ActionType, operationName: string) => {
@@ -426,8 +479,19 @@ export type Filter = {
 
 export interface TableShapeOptions extends TableSchemaOptions {
     errorFromServerMapper?: ErrorFromServerMapper,
-    where?: (user: UserType | null | undefined, action: ActionType, operationName: string) => any
+    where?: (user: UserType | null | undefined, action: WhereActionType, operationName: string) => any
+    /**
+     * Opt in to checking the records other mutations link to this table through a nested `connect` / `set`:
+     * `true` reuses `where(user, 'connect', operationName)`, a function returns the filter to apply. The target
+     * must match it, otherwise the mutation fails with 401.5. An empty or undefined filter allows any record.
+     */
+    connectWhere?: true | ConnectWhereFunction
 }
+
+export type ConnectWhereFunction = (user: UserType | null | undefined, operationName: string) => any
+
+/** `where` also receives `connect` when a table opts in with `connectWhere: true` */
+export type WhereActionType = ActionType | 'connect'
 
 
 export type HookName =
