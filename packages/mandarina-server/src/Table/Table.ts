@@ -175,6 +175,7 @@ export class Table {
                     //         args.data = unflatten(withoutDeleteMany)
                     //     }
                     // }
+                    this.schema.validateQuery(fields, (user && user.roles) || []);
                     const data = (await context.prisma.request(queryString, args))
                     if (data.errors) {
                         console.error(data.errors)
@@ -182,7 +183,7 @@ export class Table {
                     result = Object.values(data.data)[0]
                     context.result = result
                     await this.callHook(this.name, <HookName>`after${capitalizedAction}`, _, args, context, info);
-                    this.schema.validateQuery(fields, user && user.roles || []);
+
 
                 }
                 if (type === 'query') {

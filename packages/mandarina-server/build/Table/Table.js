@@ -320,6 +320,29 @@ var Table = /** @class */ (function () {
                                 return [4 /*yield*/, this.callHook(this.name, "before".concat(capitalizedAction), _, args, context, info)];
                             case 6:
                                 _b.sent();
+                                /*
+                                HACK https://github.com/prisma/prisma/issues/4327
+                                 */
+                                // if (`before${capitalizedAction}` === 'beforeUpdate' || `before${capitalizedAction}` === 'beforeCreate') {
+                                //     const flat = flatten(args.data)
+                                //     const where = args.where
+                                //     let run = false
+                                //     let withDeleteMany: any = {}
+                                //     let withoutDeleteMany: any = {}
+                                //     Object.keys(flat).forEach((key) => {
+                                //         if (key.match(/\.deleteMany\.0$/)) {
+                                //             run = true
+                                //             withDeleteMany[key] = flat[key]
+                                //         } else {
+                                //             withoutDeleteMany[key] = flat[key]
+                                //         }
+                                //     })
+                                //     if (run) {
+                                //         await prismamethod({where, data: unflatten(withdeletemany)}, info);
+                                //         args.data = unflatten(withoutDeleteMany)
+                                //     }
+                                // }
+                                this.schema.validateQuery(fields, (user && user.roles) || []);
                                 return [4 /*yield*/, context.prisma.request(queryString, args)];
                             case 7:
                                 data = (_b.sent());
@@ -331,7 +354,6 @@ var Table = /** @class */ (function () {
                                 return [4 /*yield*/, this.callHook(this.name, "after".concat(capitalizedAction), _, args, context, info)];
                             case 8:
                                 _b.sent();
-                                this.schema.validateQuery(fields, user && user.roles || []);
                                 _b.label = 9;
                             case 9:
                                 if (!(type === 'query')) return [3 /*break*/, 13];
